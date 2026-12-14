@@ -1,0 +1,684 @@
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────
+   DESIGN SYSTEM — Sayan Mahata / Editorial dark
+   ────────────────────────────────────────────────────────────── */
+
+@theme inline {
+  --font-display: var(--font-anton), "Arial Narrow", Impact, sans-serif;
+  --font-serif: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@theme {
+  --color-ink: #100e0d;
+  --color-ink-2: #181412;
+  --color-ink-3: #211b18;
+  --color-ink-4: #2b2420;
+  --color-beige: #dcc4a3;
+  --color-cream: #f2e6d4;
+  --color-accent: #a7352d;
+  /* Lighter red used for small text so it passes WCAG AA on the dark background. */
+  --color-accent-ink: #d66a5e;
+  --color-burgundy: #57231f;
+  --color-muted: #b4a693;
+  --color-line: rgb(220 196 163 / 0.16);
+  --color-line-strong: rgb(220 196 163 / 0.32);
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root {
+  --header-h: 4.75rem;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .92 0 0 0 0 .84 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* No translucent blue flash on tap (Android/iOS); keyboard focus still shows :focus-visible. */
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--header-h);
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+body {
+  background-color: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  overflow-x: clip;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Lock page scroll while a modal dialog or the mobile menu is open */
+body:has(dialog[open]),
+body.menu-open {
+  overflow: hidden;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-cream);
+}
+
+/* Paper grain over the whole page — static, no blend mode (cheap to composite). */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: 0.05;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-beige);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ── Reusable editorial utilities ─────────────────────────────── */
+
+@utility label {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+@utility container-x {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 40rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 80rem) {
+    padding-inline: 3rem;
+  }
+}
+
+/* Textured "printed paper" fill for giant display type */
+@utility text-paper {
+  color: var(--color-beige);
+  background-image: var(--grain), linear-gradient(180deg, #e4cfb1 0%, #d6bb96 100%);
+  background-size: 220px 220px, 100% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Like .surface, but translucent so the moving background (WaveBackground) shows through */
+@utility surface-glass {
+  background-color: rgb(24 20 18 / 0.62);
+  background-image: var(--grain);
+  background-size: 220px 220px;
+  background-blend-mode: soft-light;
+}
+
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(220 196 163 / 0.22);
+}
+
+@utility surface {
+  background-color: var(--color-ink-2);
+  background-image: var(--grain);
+  background-size: 220px 220px;
+  background-blend-mode: soft-light;
+}
+
+/* Hero intro: hidden only when JS is running and motion is allowed.
+   A CSS fallback reveals everything after 2.6s in case scripts fail. */
+@media (prefers-reduced-motion: no-preference) {
+  /* .hero-motion is added by MotionProvider once GSAP has taken over these elements. */
+  .js:not(.hero-motion) [data-hero-in],
+  .js:not(.hero-motion) [data-hero-letter],
+  .js:not(.hero-motion) [data-hero-char],
+  .js:not(.hero-motion) [data-hero-word] {
+    opacity: 0;
+    animation: hero-fallback 0s 2.6s forwards;
+  }
+}
+/* Opacity only, so it never fights GSAP's transforms/filters afterwards. */
+@keyframes hero-fallback {
+  to { opacity: 1; }
+}
+
+/* ── Progressive blur along the bottom edge of the viewport ───── */
+.bottom-blur {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 30;
+  height: clamp(4.5rem, 13vh, 8.5rem);
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-editorial);
+}
+.bottom-blur[data-hidden="true"] {
+  opacity: 0;
+}
+.bottom-blur > span {
+  position: absolute;
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--b));
+  backdrop-filter: blur(var(--b));
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--from), #000 var(--to));
+  mask-image: linear-gradient(to bottom, transparent var(--from), #000 var(--to));
+}
+.bottom-blur > span:nth-child(1) { --b: 0.5px; --from: 0%; --to: 20%; }
+.bottom-blur > span:nth-child(2) { --b: 1px; --from: 12%; --to: 35%; }
+.bottom-blur > span:nth-child(3) { --b: 2px; --from: 25%; --to: 50%; }
+.bottom-blur > span:nth-child(4) { --b: 4px; --from: 40%; --to: 65%; }
+.bottom-blur > span:nth-child(5) { --b: 8px; --from: 55%; --to: 80%; }
+.bottom-blur > span:nth-child(6) { --b: 14px; --from: 70%; --to: 100%; }
+.bottom-blur::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent, rgb(16 14 13 / 0.6));
+}
+
+/* ── Header ───────────────────────────────────────────────────── */
+
+/* Text that rolls up to a second copy on hover/focus */
+.roll {
+  display: inline-grid;
+  overflow: hidden;
+  vertical-align: top;
+}
+.roll > span {
+  grid-area: 1 / 1;
+  transition: transform 0.5s var(--ease-editorial);
+}
+.roll > span + span {
+  transform: translateY(105%);
+}
+/* Hover only on real pointers: on touch screens a tap would leave the text rolled up. */
+@media (hover: hover) {
+  .roll-trigger:hover .roll > span:first-child {
+    transform: translateY(-105%);
+  }
+  .roll-trigger:hover .roll > span + span {
+    transform: translateY(0);
+  }
+}
+.roll-trigger:focus-visible .roll > span:first-child {
+  transform: translateY(-105%);
+}
+.roll-trigger:focus-visible .roll > span + span {
+  transform: translateY(0);
+}
+
+/* Animated gradient border (rotating conic gradient) */
+@property --angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+.glow-border {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--glow-fill, var(--color-ink)), var(--glow-fill, var(--color-ink))) padding-box,
+    conic-gradient(from var(--angle), #a7352d, #dcc4a3, #f2e6d4, #d66a5e, #57231f, #a7352d) border-box;
+  animation: glow-spin 4s linear infinite;
+}
+@media (hover: hover) {
+  .glow-border:hover {
+    --glow-fill: var(--color-accent);
+  }
+}
+.glow-border:focus-visible {
+  --glow-fill: var(--color-accent);
+}
+@keyframes glow-spin {
+  to { --angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .header-in {
+    animation: header-in 1s var(--ease-editorial) 0.15s both;
+  }
+  .header-in [data-nav-item] {
+    animation: nav-item-in 0.8s var(--ease-editorial) both;
+    animation-delay: calc(0.45s + var(--i) * 0.05s);
+  }
+}
+@keyframes header-in {
+  from { transform: translateY(-130%); opacity: 0; }
+}
+@keyframes nav-item-in {
+  from { transform: translateY(-10px); opacity: 0; filter: blur(6px); }
+}
+
+/* ── Odometer digits (number scrolling) ───────────────────────── */
+/* Without JS the strip rests on the final digit (--to). GSAP animates --p from 0. */
+.odo-col {
+  display: inline-block;
+  height: 1em;
+  overflow: hidden;
+  line-height: 1;
+}
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--p, var(--to)) * -1em));
+}
+.odo-strip > span {
+  display: block;
+  height: 1em;
+}
+
+/* ── Workspace scene animation ────────────────────────────────── */
+
+.scene svg [class*="a-"] {
+  transform-box: fill-box;
+}
+.scene[data-paused="true"] *,
+.scene[data-paused="true"] *::before,
+.scene[data-paused="true"] *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene *,
+  .scene *::before,
+  .scene *::after {
+    animation: none !important;
+  }
+}
+
+/* Character */
+.a-breathe {
+  transform-origin: 50% 100%;
+  animation: breathe 4.2s ease-in-out infinite;
+}
+@keyframes breathe {
+  0%, 100% { transform: scale(1, 1); }
+  50% { transform: scale(1.006, 1.014); }
+}
+
+.a-head {
+  transform-origin: 50% 95%;
+  animation: head-look 12s ease-in-out infinite;
+}
+@keyframes head-look {
+  0%, 18% { transform: rotate(0deg) translate(0, 0); }
+  24%, 44% { transform: rotate(4deg) translate(4px, 2px); }   /* glance at tablet */
+  50%, 70% { transform: rotate(-1.5deg) translate(-2px, -2px); } /* back to screen */
+  76%, 84% { transform: rotate(-4deg) translate(-3px, 1px); }  /* small stretch */
+  90%, 100% { transform: rotate(0deg) translate(0, 0); }
+}
+
+.a-shoulders {
+  transform-origin: 50% 100%;
+  animation: shoulders 12s ease-in-out infinite;
+}
+@keyframes shoulders {
+  0%, 74%, 100% { transform: rotate(0deg) translateY(0); }
+  78% { transform: rotate(-0.6deg) translateY(-5px); }
+  82% { transform: rotate(0.4deg) translateY(-3px); }
+  86% { transform: rotate(0deg) translateY(0); }
+}
+
+/* Right hand travels tablet ⇄ mouse */
+.a-arm-r {
+  animation: arm-right 12s ease-in-out infinite;
+}
+@keyframes arm-right {
+  0%, 30% { transform: translate(0, 0) rotate(0deg); }
+  36%, 58% { transform: translate(104px, 2px) rotate(-1.5deg); }
+  64%, 100% { transform: translate(0, 0) rotate(0deg); }
+}
+.a-scribble {
+  animation: scribble 0.9s ease-in-out infinite;
+}
+@keyframes scribble {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(5px, -1px); }
+  50% { transform: translate(1px, 2px); }
+  75% { transform: translate(6px, 1px); }
+}
+
+/* Left hand typing */
+.a-type {
+  animation: type 0.42s steps(2, end) infinite;
+}
+@keyframes type {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+/* Environment */
+.a-sway {
+  transform-origin: 50% 100%;
+  animation: sway 7s ease-in-out infinite;
+}
+.a-sway-slow {
+  transform-origin: 50% 100%;
+  animation: sway 11s ease-in-out infinite reverse;
+}
+@keyframes sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.8deg); }
+}
+
+.a-curtain-l,
+.a-curtain-r {
+  transform-origin: 50% 0%;
+  animation: curtain 8s ease-in-out infinite;
+}
+.a-curtain-r {
+  animation-duration: 9.5s;
+  animation-delay: -3s;
+}
+@keyframes curtain {
+  0%, 100% { transform: skewX(0deg) scaleX(1); }
+  40% { transform: skewX(1.8deg) scaleX(1.02); }
+  70% { transform: skewX(-0.8deg) scaleX(0.99); }
+}
+
+.a-cloud {
+  animation: cloud 60s linear infinite;
+}
+.a-cloud-2 {
+  animation: cloud 85s linear infinite;
+  animation-delay: -40s;
+}
+@keyframes cloud {
+  from { transform: translateX(-180px); }
+  to { transform: translateX(380px); }
+}
+
+.a-bird {
+  animation: bird 16s linear infinite;
+}
+.a-bird-2 {
+  animation: bird 16s linear infinite;
+  animation-delay: -7s;
+}
+@keyframes bird {
+  0% { transform: translate(-70px, 40px); opacity: 0; }
+  5% { opacity: 1; }
+  45% { transform: translate(140px, 0px); }
+  70% { opacity: 1; }
+  80%, 100% { transform: translate(380px, -50px); opacity: 0; }
+}
+.a-flap {
+  transform-origin: 50% 50%;
+  animation: flap 0.5s ease-in-out infinite;
+}
+@keyframes flap {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(-0.4); }
+}
+
+.a-steam {
+  animation: steam 3.6s ease-out infinite;
+}
+@keyframes steam {
+  0% { transform: translateY(14px) scaleX(0.8); opacity: 0; }
+  30% { opacity: 0.75; }
+  100% { transform: translateY(-38px) scaleX(1.2); opacity: 0; }
+}
+
+.a-lamp {
+  animation: lamp 6s ease-in-out infinite;
+}
+@keyframes lamp {
+  0%, 100% { opacity: 0.55; }
+  46% { opacity: 0.62; }
+  48% { opacity: 0.48; }
+  50% { opacity: 0.6; }
+  75% { opacity: 0.66; }
+}
+
+.a-sun {
+  animation: sunlight 18s ease-in-out infinite;
+}
+@keyframes sunlight {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+.a-ambient {
+  animation: ambient 18s ease-in-out infinite;
+}
+@keyframes ambient {
+  0%, 100% { opacity: 0.18; }
+  50% { opacity: 0.32; }
+}
+
+.a-dust {
+  animation: dust 9s ease-in-out infinite;
+}
+@keyframes dust {
+  0% { transform: translate(0, 0); opacity: 0; }
+  20% { opacity: 0.9; }
+  50% { transform: translate(18px, -26px); }
+  80% { opacity: 0.7; }
+  100% { transform: translate(-8px, -54px); opacity: 0; }
+}
+@media (width < 48rem) {
+  .scene .dust-extra {
+    display: none;
+  }
+}
+
+/* Monitor screen helpers */
+.type-line {
+  clip-path: inset(0 100% 0 0);
+  animation: type-line 0.55s steps(18, end) forwards;
+}
+@keyframes type-line {
+  to { clip-path: inset(0 0 0 0); }
+}
+.caret {
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% { opacity: 0; }
+}
+.screen-cursor {
+  animation: screen-cursor 4.5s ease-in-out infinite;
+}
+@keyframes screen-cursor {
+  0% { transform: translate(0, 0); }
+  35% { transform: translate(-48cqw, 10cqw); }
+  60% { transform: translate(-30cqw, -6cqw); }
+  100% { transform: translate(0, 0); }
+}
+.game-hop {
+  animation: game-hop 1.6s ease-in-out infinite;
+}
+@keyframes game-hop {
+  0%, 100% { transform: translate(0, 0); }
+  30% { transform: translate(3cqw, -6cqw); }
+  60% { transform: translate(7cqw, -1cqw); }
+}
+.pulse-line {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: pulse-draw 2.6s ease-in-out infinite;
+}
+@keyframes pulse-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes screen-in {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: scale(1); }
+}
+.screen-in {
+  animation: screen-in 0.6s var(--ease-editorial) both;
+}
+
+/* Status dot */
+@keyframes ping-soft {
+  0% { transform: scale(1); opacity: 0.7; }
+  80%, 100% { transform: scale(2.4); opacity: 0; }
+}
+.ping-soft {
+  animation: ping-soft 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+/* Native <dialog> backdrop */
+dialog::backdrop {
+  background: rgb(8 6 5 / 0.82);
+  backdrop-filter: blur(4px);
+}
+dialog[open] {
+  animation: dialog-in 0.45s var(--ease-editorial);
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ── Showcase: tilting card with a screenshot that stands up out of it ── */
+.showcase-stage {
+  perspective: 1100px;
+  perspective-origin: 50% 20%;
+}
+.showcase-tilt {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  transition: transform 0.8s var(--ease-editorial);
+}
+.showcase-plate {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  border: 1px solid var(--color-line);
+  background: var(--color-ink-2);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.8);
+  transition: border-color 0.6s, box-shadow 0.8s var(--ease-editorial);
+}
+.showcase-base {
+  object-fit: cover;
+  transition: transform 0.9s var(--ease-editorial), filter 0.8s;
+}
+.showcase-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgb(16 14 13 / 0.88) 0%, rgb(16 14 13 / 0.55) 45%, rgb(16 14 13 / 0.2) 100%);
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.showcase-copy {
+  position: absolute;
+  left: 7%;
+  top: 9%;
+  max-width: 34%;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.6s, transform 0.8s var(--ease-editorial);
+}
+.showcase-floor {
+  position: absolute;
+  right: 8%;
+  bottom: 9%;
+  width: 46%;
+  height: 9%;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.75);
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 0.8s;
+}
+.showcase-pop {
+  position: absolute;
+  right: 3%;
+  bottom: 12%;
+  width: 52%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: 0 28px 50px -18px rgb(0 0 0 / 0.85);
+  transform-origin: 50% 100%;
+  opacity: 0;
+  transform: translateY(14%) scale(0.9);
+  transition: transform 0.9s var(--ease-editorial), opacity 0.5s;
+  pointer-events: none;
+}
+
+/* Active pose: hover, keyboard focus, and always-on for touch screens (no hover there). */
+.showcase-card:hover .showcase-tilt,
+.showcase-card:focus-visible .showcase-tilt {
+  transform: rotateX(30deg) translateZ(-20px);
+}
+.showcase-card:hover .showcase-plate,
+.showcase-card:focus-visible .showcase-plate {
+  border-color: var(--color-line-strong);
+  box-shadow: 0 50px 80px -30px rgb(0 0 0 / 0.9);
+}
+.showcase-card:hover .showcase-base,
+.showcase-card:focus-visible .showcase-base {
+  transform: scale(1.04);
+  filter: blur(1.5px) saturate(0.8);
+}
+.showcase-card:hover :is(.showcase-shade, .showcase-floor),
+.showcase-card:focus-visible :is(.showcase-shade, .showcase-floor) {
+  opacity: 1;
+}
+.showcase-card:hover .showcase-copy,
+.showcase-card:focus-visible .showcase-copy {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.15s;
+}
+.showcase-card:hover .showcase-pop,
+.showcase-card:focus-visible .showcase-pop {
+  opacity: 1;
+  transform: translateZ(30px) rotateX(-30deg) translateY(-40%) scale(1);
+  transition-delay: 0.08s;
+}
+.showcase-card:focus-visible {
+  outline: none;
+}
+.showcase-card:focus-visible .showcase-plate {
+  outline: 2px solid var(--color-beige);
+  outline-offset: 4px;
+}
+
+@media (hover: none) {
+  .showcase-tilt { transform: rotateX(30deg) translateZ(-20px); }
+  .showcase-base { filter: blur(1.5px) saturate(0.8); }
+  .showcase-shade, .showcase-floor, .showcase-copy { opacity: 1; transform: none; }
+  .showcase-pop { opacity: 1; transform: translateZ(30px) rotateX(-30deg) translateY(-40%); }
+}
+
+/* Section rail icons: looping bob on the active section, short pop on hover. */
+@keyframes rail-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  30% { transform: translateY(-1.5px) rotate(-6deg) scale(1.06); }
+  60% { transform: translateY(0.5px) rotate(4deg) scale(1); }
+}
+@keyframes rail-pop {
+  0% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.25) rotate(-12deg); }
+  70% { transform: scale(0.95) rotate(6deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
