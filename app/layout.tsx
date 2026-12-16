@@ -1,9 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Anton, Cormorant_Garamond, Inter } from "next/font/google";
+import { Cormorant_Garamond, Inter } from "next/font/google";
+import localFont from "next/font/local";
 import { site } from "@/data/site";
 import "./globals.css";
 
-const anton = Anton({ weight: "400", subsets: ["latin"], variable: "--font-anton", display: "swap" });
+// Anton (latin subset, OFL) with trimmed line metrics. Its native box is 1.18em above + 0.33em below the
+// baseline, so a text selection painted ~1.5em tall over the tight display leading and covered the next line.
+// Both sides are trimmed by the same 0.275em: the selection box becomes 0.96em (just under the 1.02 leading)
+// while ascent − descent stays 0.85em, so glyphs sit exactly where they did at any explicit line-height.
+const anton = localFont({
+  src: "./fonts/Anton-Regular-latin.woff2",
+  weight: "400",
+  variable: "--font-anton",
+  display: "swap",
+  declarations: [
+    { prop: "ascent-override", value: "90.5%" },
+    { prop: "descent-override", value: "5.5%" },
+  ],
+});
 const cormorant = Cormorant_Garamond({
   weight: ["500", "600", "700"],
   style: ["normal", "italic"],
@@ -59,8 +73,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${anton.variable} ${cormorant.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
-        {/* Lets CSS hide the hero only when JS (and therefore the intro animation) will run. */}
-        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+        {/* Lets CSS hide the hero only when JS (and therefore the intro animation) will run.
+            data-intro turns on the scroll-driven landing intro (wide screens, motion allowed). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){var d=document.documentElement;d.classList.add('js');try{if(matchMedia('(min-width: 1280px) and (prefers-reduced-motion: no-preference)').matches)d.dataset.intro='1'}catch(e){}})()",
+          }}
+        />
       </head>
       <body>
         <a

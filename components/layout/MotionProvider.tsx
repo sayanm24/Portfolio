@@ -3,6 +3,7 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
+import { intro, isIntroActive } from "@/lib/intro";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
@@ -28,7 +29,14 @@ export function MotionProvider() {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         // ── Hero intro: text resolves out of a blur ───────────────
         // Everything finishes before the 2.6s CSS fallback in globals.css kicks in.
-        const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
+        // With the landing intro on, this timeline is built paused and scrubbed by the intro
+        // (components/intro), which reveals the disc, portrait and name itself.
+        const introOn = isIntroActive();
+        intro.active = introOn;
+        const heroChars = gsap.utils
+          .toArray<HTMLElement>("[data-hero-char]")
+          .filter((el) => !(introOn && el.closest("#hero-name")));
+        const tl = gsap.timeline({ defaults: { ease: "expo.out" }, paused: introOn });
         tl.fromTo(
           "[data-hero-letter]",
           { opacity: 0, yPercent: 28, scale: 1.12, filter: "blur(22px)" },
@@ -43,10 +51,8 @@ export function MotionProvider() {
           },
           0,
         )
-          .fromTo("[data-hero-in='circle']", { opacity: 0, scale: 0.75 }, { opacity: 1, scale: 1, duration: 1.4 }, 0.15)
-          .fromTo("[data-hero-in='portrait']", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 1.3 }, 0.3)
           .fromTo(
-            "[data-hero-char]",
+            heroChars,
             { opacity: 0, yPercent: 60, rotate: 6, filter: "blur(10px)" },
             { opacity: 1, yPercent: 0, rotate: 0, filter: "blur(0px)", duration: 1, stagger: 0.035, clearProps: "filter" },
             0.5,
@@ -63,6 +69,15 @@ export function MotionProvider() {
             { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.8, stagger: 0.012, ease: "power2.out", clearProps: "filter" },
             0.8,
           );
+        if (!introOn) {
+          tl.fromTo("[data-hero-in='circle']", { opacity: 0, scale: 0.75 }, { opacity: 1, scale: 1, duration: 1.4 }, 0.15).fromTo(
+            "[data-hero-in='portrait']",
+            { opacity: 0, y: 60 },
+            { opacity: 1, y: 0, duration: 1.3 },
+            0.3,
+          );
+        }
+        intro.heroTl = introOn ? tl : null;
 
         // GSAP now owns the hero's visibility, so switch off the CSS safety-net animation
         // (its fill would otherwise pin opacity to 1 and flatten the hover replays below).
@@ -149,17 +164,20 @@ export function MotionProvider() {
         }
 
         // Scrolling away: portrait drifts slower than the page; the giant word lifts and blurs out.
-        gsap.to("[data-hero-in='portrait']", {
-          yPercent: 8,
-          ease: "none",
-          scrollTrigger: { trigger: "#home", start: "top top", end: "bottom top", scrub: true },
-        });
+        // Starts once the intro (if any) has released the pinned hero.
+        const heroAway = {
+          start: () => intro.len,
+          end: () => intro.len + (document.getElementById("home")?.offsetHeight ?? window.innerHeight),
+          scrub: true,
+          invalidateOnRefresh: true,
+        };
+        gsap.to("[data-hero-in='portrait']", { yPercent: 8, ease: "none", scrollTrigger: heroAway });
         gsap.to("[data-hero-giant]", {
           yPercent: -18,
           opacity: 0.35,
           filter: "blur(14px)",
           ease: "none",
-          scrollTrigger: { trigger: "#home", start: "top top", end: "bottom top", scrub: true },
+          scrollTrigger: { ...heroAway },
         });
 
         // ── Odometer counters ─────────────────────────────────────
@@ -246,6 +264,7 @@ export function MotionProvider() {
         return () => {
           cleanups.forEach((fn) => fn());
           document.documentElement.classList.remove("hero-motion");
+          intro.heroTl = null;
         };
       });
 

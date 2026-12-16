@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { intro } from "@/lib/intro";
 
 /** Sections that aren't nav items, mapped to the nav item they belong to. */
 const sectionAliases: Record<string, string> = {
@@ -34,11 +35,11 @@ export function useActiveSection(ids: readonly string[], fallback = ids[0]) {
   return active;
 }
 
-/** True once the page has scrolled past `offset` pixels. */
+/** True once the page has scrolled past `offset` pixels (counted from the hero, after any landing intro). */
 export function useScrolledPast(offset: number) {
   const [past, setPast] = useState(false);
   useEffect(() => {
-    const onScroll = () => setPast(window.scrollY > offset);
+    const onScroll = () => setPast(window.scrollY - intro.len > offset);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);

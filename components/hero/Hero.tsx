@@ -4,6 +4,7 @@ import { site } from "@/data/site";
 import { ButtonLink } from "@/components/ui/Button";
 import { FitText } from "./FitText";
 import { SplitChars, SplitWords } from "./SplitText";
+import { PixelHover } from "@/components/ui/PixelHover";
 
 export function Hero() {
   const [lead, ...rest] = site.hero.categories;
@@ -59,6 +60,11 @@ export function Hero() {
             quality={90}
             sizes="(min-width: 1280px) 38vw, 440px"
             className="object-contain object-bottom drop-shadow-[0_30px_40px_rgb(0_0_0/0.55)]"
+          />
+          {/* hover: the photo rebuilds itself out of blocks */}
+          <PixelHover
+            src={site.portrait.src}
+            className="absolute inset-0 h-full w-full"
           />
           {/* fade the bottom edge into the page */}
           <span

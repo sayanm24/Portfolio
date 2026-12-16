@@ -10,6 +10,7 @@ import { Footer } from "@/components/layout/Footer";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { BookingDialog } from "@/components/booking/BookingDialog";
 import { Hero } from "@/components/hero/Hero";
+import { IntroOverlay } from "@/components/intro/IntroOverlay";
 import { Workspace } from "@/components/workspace/Workspace";
 import { About } from "@/components/about/About";
 import { BeyondCode } from "@/components/about/BeyondCode";
@@ -45,7 +46,11 @@ export default function Home() {
       <Header />
       <SectionRail />
       <main id="main">
-        <Hero />
+        {/* Landing intro: pins the hero while the overlay scrubs through it (desktop only). */}
+        <div className="intro-pin relative">
+          <Hero />
+          <IntroOverlay />
+        </div>
         <Workspace />
         <About />
         <Resume />

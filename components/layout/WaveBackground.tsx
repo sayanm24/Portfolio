@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { effectiveScroll, frozenTotal } from "@/lib/scrollFreeze";
+import { intro } from "@/lib/intro";
 
 /**
  * Site-wide 3D scroll background: twisting "silk" ribbons of thin lines (beige/gold, with a
@@ -58,8 +60,10 @@ export function WaveBackground() {
     let raf = 0;
     let last = 0;
     let time = 0;
-    let scroll = window.scrollY;
+    // Scroll is "effective" scroll: pinned (frozen) ranges registered in lib/scrollFreeze don't move the camera.
+    let scroll = effectiveScroll(window.scrollY);
     let smoothScroll = scroll;
+    let rawMaxScroll = 1;
     let maxScroll = 1;
 
     const px = new Float32Array(POINTS);
@@ -89,7 +93,13 @@ export function WaveBackground() {
     };
 
     const measure = () => {
-      maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      rawMaxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      maxScroll = Math.max(1, rawMaxScroll - frozenTotal());
+    };
+    // Frozen ranges are (re)registered on ScrollTrigger refresh, which may not change the page height.
+    const sync = () => {
+      scroll = effectiveScroll(window.scrollY);
+      maxScroll = Math.max(1, rawMaxScroll - frozenTotal());
     };
 
     const resize = () => {
@@ -104,6 +114,9 @@ export function WaveBackground() {
 
     const draw = () => {
       ctx.clearRect(0, 0, w, h);
+      // Intro reveal: ribbons sweep in line by line from the left (1 = fully drawn).
+      const reveal = intro.ribbon;
+      if (reveal <= 0) return;
 
       // --- Camera, driven by scroll progress through the whole page ---
       const p = reduce.matches ? 0 : clamp(smoothScroll / maxScroll, 0, 1);
@@ -146,9 +159,11 @@ export function WaveBackground() {
             pz[j] = oz;
           }
 
+          const lineReveal = reveal >= 1 ? 1 : clamp(reveal * 1.7 - (i / lines) * 0.7, 0, 1);
+          const drawTo = Math.round((POINTS - 1) * (1 - Math.pow(1 - lineReveal, 3)));
           const per = Math.ceil((POINTS - 1) / CHUNKS);
-          for (let c = 0; c < POINTS - 1; c += per) {
-            const end = Math.min(POINTS - 1, c + per);
+          for (let c = 0; c < drawTo; c += per) {
+            const end = Math.min(drawTo, c + per);
             let zSum = 0;
             let started = false;
             ctx.beginPath();
@@ -183,7 +198,7 @@ export function WaveBackground() {
         const fade = Math.min(rel / 1.2, (DUST_DEPTH - rel) / 1.5, 1);
         const near = dist / oz;
         const size = clamp(d.s * near, 0.4, 3.2);
-        ctx.globalAlpha = clamp(0.5 * fade * Math.min(near, 1.4), 0, 0.7);
+        ctx.globalAlpha = clamp(0.5 * fade * Math.min(near, 1.4), 0, 0.7) * reveal;
         ctx.fillRect(ox - size / 2, oy - size / 2, size, size);
       }
       ctx.globalAlpha = 1;
@@ -195,6 +210,7 @@ export function WaveBackground() {
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       time += dt;
+      sync();
       smoothScroll += (scroll - smoothScroll) * 0.08;
       draw();
     };
@@ -202,6 +218,7 @@ export function WaveBackground() {
     const start = () => {
       cancelAnimationFrame(raf);
       if (reduce.matches) {
+        sync();
         smoothScroll = scroll;
         draw();
         return;
@@ -211,7 +228,7 @@ export function WaveBackground() {
     };
 
     const onScroll = () => {
-      scroll = window.scrollY;
+      sync();
       if (reduce.matches) {
         smoothScroll = scroll;
         draw();

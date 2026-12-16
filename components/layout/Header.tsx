@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { intro } from "@/lib/intro";
 import { ArrowUpRight, Download, Menu, Close } from "@/components/ui/icons";
 import { navItems, site } from "@/data/site";
 import { useActiveSection, useScrolledPast } from "@/lib/useActiveSection";
@@ -279,8 +280,9 @@ function ScrollProgress() {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const p = max > 0 ? window.scrollY / max : 0;
+      // Progress through the page itself; the landing intro's pinned scroll doesn't count.
+      const max = document.documentElement.scrollHeight - window.innerHeight - intro.len;
+      const p = max > 0 ? Math.max(0, window.scrollY - intro.len) / max : 0;
       if (bar.current) bar.current.style.transform = `scaleX(${p})`;
     };
     const onScroll = () => {

@@ -165,6 +165,107 @@ body::before {
   to { opacity: 1; }
 }
 
+/* ── Scroll-driven landing intro (components/intro) ───────────────
+   html[data-intro] is set by the inline script in layout.tsx (≥1280px, motion allowed).
+   The hero is pinned while the intro scrubs; the overlay paints the light canvas on top. */
+.intro-overlay { display: none; }
+html[data-intro] .intro-pin {
+  /* intro scroll length + the hero's own height (h-[100svh], capped at 1040px) */
+  height: calc(var(--intro-screens, 6.5) * 100svh + min(100svh, 1040px));
+}
+html[data-intro] #home {
+  position: sticky;
+  top: 0;
+}
+html[data-intro] .intro-overlay {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  pointer-events: none;
+  background: linear-gradient(#eeebe7, #dad6d0); /* covers the hero until the canvas takes over */
+}
+html[data-intro] .intro-overlay.is-live { background: none; }
+html[data-intro] .intro-overlay.is-done { visibility: hidden; }
+/* Site chrome waits for the end of the intro (JS drives --intro-chrome 0 → 1). */
+html[data-intro] :is(body > header, body > nav, body > div.fixed.top-0) {
+  opacity: var(--intro-chrome, 0) !important;
+}
+html[data-intro][data-intro-chrome="off"] :is(body > header, body > nav, body > div.fixed.top-0) {
+  pointer-events: none;
+}
+/* The intro reveals these itself. */
+html[data-intro] #home [data-hero-in="circle"],
+html[data-intro] #home [data-hero-in="portrait"],
+html[data-intro] #hero-name {
+  opacity: 0;
+}
+.intro-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 3.2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+  transform: translateX(-50%);
+  color: rgb(20 18 16 / 0.55);
+  font: 600 0.66rem/1 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-editorial);
+}
+.intro-hint__mouse {
+  position: relative;
+  width: 1.45rem;
+  height: 2.3rem;
+  border: 1.5px solid currentColor;
+  border-radius: 999px;
+}
+.intro-hint__mouse::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0.4rem;
+  width: 3px;
+  height: 0.45rem;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #ee1d12;
+  animation: intro-wheel 1.6s var(--ease-editorial) infinite;
+}
+@keyframes intro-wheel {
+  0% { transform: translateY(0); opacity: 0; }
+  20% { opacity: 1; }
+  70% { transform: translateY(0.75rem); opacity: 0; }
+  100% { transform: translateY(0.75rem); opacity: 0; }
+}
+.intro-sound {
+  position: absolute;
+  right: 1.9rem;
+  bottom: 1.6rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.2rem;
+  color: rgb(20 18 16 / 0.6);
+  font: 600 0.62rem/1 var(--font-inter), system-ui, sans-serif;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: opacity 0.4s, color 0.3s;
+}
+.intro-sound:hover { color: #ee1d12; }
+.intro-sound:focus-visible { outline: 2px solid #ee1d12; outline-offset: 4px; border-radius: 4px; }
+.intro-sound__bars { display: flex; align-items: flex-end; gap: 2px; height: 0.8rem; }
+.intro-sound__bars i { display: block; width: 2px; height: 30%; background: currentColor; border-radius: 1px; }
+.intro-sound[aria-pressed="true"] .intro-sound__bars i { animation: intro-eq 0.9s ease-in-out infinite alternate; }
+.intro-sound[aria-pressed="true"] .intro-sound__bars i:nth-child(2) { animation-delay: -0.3s; }
+.intro-sound[aria-pressed="true"] .intro-sound__bars i:nth-child(3) { animation-delay: -0.6s; }
+@keyframes intro-eq { from { height: 25%; } to { height: 100%; } }
+
 /* ── Progressive blur along the bottom edge of the viewport ───── */
 .bottom-blur {
   position: fixed;
