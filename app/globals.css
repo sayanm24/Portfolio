@@ -661,7 +661,7 @@ dialog[open] {
 }
 .showcase-tilt {
   position: relative;
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9; /* matches the 1920×1080 screenshots, so object-cover crops nothing */
   transform-style: preserve-3d;
   transform-origin: 50% 100%;
   transition: transform 0.8s var(--ease-editorial);

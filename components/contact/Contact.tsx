@@ -1,4 +1,4 @@
-import { ArrowUpRight, Download, Mail, MapPin } from "@/components/ui/icons";
+import { ArrowUpRight, Download, Mail } from "@/components/ui/icons";
 import { site } from "@/data/site";
 import { socialLinks } from "@/components/ui/SocialIcons";
 import { StatusDot } from "@/components/layout/Header";
@@ -63,12 +63,12 @@ export function Contact() {
                   <a
                     href={href}
                     {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    className="group flex items-center gap-4 py-4"
+                    className="group flex items-center gap-4 py-3"
                   >
                     <QrCode
                       value={href}
                       Icon={Icon}
-                      className="h-16 w-16 shrink-0 ring-1 ring-line-strong transition-shadow duration-300 group-hover:ring-2 group-hover:ring-accent sm:h-20 sm:w-20"
+                      className="h-14 w-14 shrink-0 ring-1 ring-line-strong transition-shadow duration-300 group-hover:ring-2 group-hover:ring-accent sm:h-16 sm:w-16"
                     />
                     <span className="min-w-0 flex-1">
                       <span className="label block text-[0.6rem] text-muted">{label}</span>
@@ -79,18 +79,6 @@ export function Contact() {
                   </a>
                 </li>
               ))}
-              <li className="flex items-center gap-4 py-4" data-reveal>
-                {/* same column width as the QR codes above, so the text lines up */}
-                <span className="grid w-16 shrink-0 place-items-center sm:w-20">
-                  <span className="grid h-10 w-10 place-items-center rounded-full border border-line-strong text-beige">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                  </span>
-                </span>
-                <span>
-                  <span className="label block text-[0.6rem] text-muted">Location</span>
-                  <span className="block text-cream">{site.location}</span>
-                </span>
-              </li>
             </ul>
 
             <a

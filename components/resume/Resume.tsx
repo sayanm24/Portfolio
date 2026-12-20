@@ -11,11 +11,14 @@ export function Resume() {
   return (
     <section id="resume" aria-labelledby="resume-title" className="relative overflow-hidden border-t border-line py-24 surface-glass sm:py-32">
       {/* Outlined repeated word (editorial texture) */}
-      <div aria-hidden="true" className="pointer-events-none absolute -right-[4vw] top-10 select-none font-display uppercase leading-[0.82] text-outline" data-parallax="12">
+      {/* Whole word stays on screen (clears the side rail on wide screens); rows get a small gap instead of overlapping. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 top-10 flex select-none flex-col items-end gap-[0.06em] whitespace-nowrap font-display text-[clamp(4.5rem,26vw,14rem)] uppercase leading-[0.9] text-outline sm:right-6 min-[90rem]:right-20"
+        data-parallax="12"
+      >
         {[0, 1, 2].map((i) => (
-          <p key={i} className="text-[clamp(6rem,17vw,16rem)]">
-            Resume
-          </p>
+          <p key={i}>Resume</p>
         ))}
       </div>
 

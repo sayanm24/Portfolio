@@ -21,6 +21,7 @@ import { Skills } from "@/components/skills/Skills";
 import { Experience, Collaboration } from "@/components/experience/Experience";
 import { Blogs } from "@/components/blogs/Blogs";
 import { Contact } from "@/components/contact/Contact";
+import { DrawingExperience } from "@/components/drawing/DrawingExperience";
 
 export default function Home() {
   const jsonLd = {
@@ -68,6 +69,7 @@ export default function Home() {
       <BackToTop />
       <MotionProvider />
       <BookingDialog />
+      <DrawingExperience />
     </>
   );
 }

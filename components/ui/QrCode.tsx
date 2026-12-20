@@ -13,8 +13,8 @@ const QUIET = 2; // quiet zone, in modules
 export function QrCode({ value, Icon, className = "" }: { value: string; Icon: IconType; className?: string }) {
   const qr = QRCode.create(value, { errorCorrectionLevel: "H" });
   const n = qr.modules.size;
-  // Logo hole: an odd number of modules, about 28% of the code's width.
-  let hole = Math.round(n * 0.28);
+  // Logo hole: an odd number of modules, about 22% of the code's width.
+  let hole = Math.round(n * 0.22);
   if (hole % 2 === 0) hole++;
   const h0 = (n - hole) / 2;
   const h1 = h0 + hole;

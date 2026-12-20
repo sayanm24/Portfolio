@@ -74,11 +74,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${anton.variable} ${cormorant.variable} ${inter.variable}`} suppressHydrationWarning>
       <head>
         {/* Lets CSS hide the hero only when JS (and therefore the intro animation) will run.
-            data-intro turns on the scroll-driven landing intro (wide screens, motion allowed). */}
+            data-intro turns on the scroll-driven landing intro (any width, motion allowed). */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "(function(){var d=document.documentElement;d.classList.add('js');try{if(matchMedia('(min-width: 1280px) and (prefers-reduced-motion: no-preference)').matches)d.dataset.intro='1'}catch(e){}})()",
+              "(function(){var d=document.documentElement;d.classList.add('js');try{if(matchMedia('(prefers-reduced-motion: no-preference)').matches)d.dataset.intro='1'}catch(e){}})()",
           }}
         />
       </head>

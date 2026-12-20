@@ -66,6 +66,16 @@ const hash = (n: number) => {
   return s - Math.floor(s);
 };
 
+/** First and last SIL_PATH points inside the photo (the path continues below it, y > SIL_H). */
+const SIL_INSIDE: [number, number] = (() => {
+  const n = SIL_PATH.length / 2;
+  let a = 0;
+  let b = n - 1;
+  while (a < n - 1 && SIL_PATH[a * 2 + 1] > SIL_H) a++;
+  while (b > a && SIL_PATH[b * 2 + 1] > SIL_H) b--;
+  return [a, b];
+})();
+
 type Sym = { x: number; w: number; y: number; g: number; t: number };
 type Group = { x0: number; x1: number; y: number; line: number };
 type Morse = { syms: Sym[]; groups: Group[]; mu: number };
@@ -144,7 +154,12 @@ export function IntroOverlay() {
     const pin = rootRef.current?.closest(".intro-pin") as HTMLElement | null;
     const home = document.getElementById("home");
     const measure = () => {
-      if (pin && home) intro.len = Math.max(0, pin.offsetHeight - home.offsetHeight);
+      if (pin && home) {
+        // Below xl the hero is taller than one screen, so size the pin from its real height
+        // (the CSS fallback assumes the desktop hero: min(100svh, 1040px)).
+        pin.style.height = `calc(var(--intro-screens, 6.5) * 100svh + ${home.offsetHeight}px)`;
+        intro.len = Math.max(0, pin.offsetHeight - home.offsetHeight);
+      }
       // The background camera holds still while the intro scrubs (see lib/scrollFreeze).
       registerFrozenRange("landing-intro", 0, intro.len);
     };
@@ -208,6 +223,10 @@ export function IntroOverlay() {
     let dot = { x: 0, y: 0, r: 0 };
     let heroLines: Box[] = [];
     const NAME_LETTERS = [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11];
+    // Desktop: the photo stands on the screen's bottom edge, so the silhouette (and its traced
+    // outline) runs on below it. Stacked phone/tablet hero: the name and text sit under the
+    // photo, so both stop at the photo's bottom edge.
+    const silToEdge = () => R.y + R.h >= vh - 24;
 
     const word = (text: string, size: number, x: number, base: number, family = anton): Word => {
       ctx.font = `${size}px ${family}`;
@@ -228,16 +247,22 @@ export function IntroOverlay() {
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(vw * dpr);
       canvas.height = Math.round(vh * dpr);
-      S = Math.min(vh / 1080, vw / 1920);
+      // Portrait screens (phones) scale from a narrower reference so type and morse stay legible.
+      S = vw < vh ? Math.min(vh / 1080, vw / 1000) : Math.min(vh / 1080, vw / 1920);
 
       // Portrait box (sticky, so it's fixed on screen during the intro). Ignore transforms.
       const r = portraitEl.getBoundingClientRect();
       R = { x: r.left, y: r.top, w: r.width, h: r.height };
 
       // HELLO
-      const hs = 330 * S;
-      const probe = word("HELLO", hs, 0, 0);
+      let hs = 330 * S;
+      let probe = word("HELLO", hs, 0, 0);
       const dotR = 24 * S;
+      const fitW = probe.width + 16 * S + dotR * 2;
+      if (fitW > vw * 0.86) {
+        hs *= (vw * 0.86) / fitW;
+        probe = word("HELLO", hs, 0, 0);
+      }
       const blockW = probe.width + 16 * S + dotR * 2;
       const hx = vw / 2 - blockW / 2;
       const hcy = vh / 2 + 10 * S;
@@ -259,14 +284,30 @@ export function IntroOverlay() {
       const mProbe = word("MYSELF", ms, 0, 0);
       myself = word("MYSELF", ms, name.x + ns * 0.024, nBase - name.cap - (26 / 250) * ns);
       const l2 = myself.base - mProbe.cap - 100 * S;
-      M2 = morseLayout(
-        [
-          { text: "MYSELF", y: l2 - 60 * S },
-          { text: "SAYAN MAHATA", y: l2 },
-        ],
-        vw / 2,
-        mu,
-      );
+      // "SAYAN MAHATA" is 99 units of morse wide. When that doesn't fit (phones), break it
+      // into three rows (MYSELF / SAYAN / MAHATA; MYSELF is the widest at 59 units).
+      if (99 * mu <= vw * 0.9) {
+        M2 = morseLayout(
+          [
+            { text: "MYSELF", y: l2 - 60 * S },
+            { text: "SAYAN MAHATA", y: l2 },
+          ],
+          vw / 2,
+          mu,
+        );
+      } else {
+        const mu2 = Math.min((vw * 0.86) / 59, Math.max(mu, 9));
+        const gap = mu2 * 4.2;
+        M2 = morseLayout(
+          [
+            { text: "MYSELF", y: l2 - 2 * gap },
+            { text: "SAYAN", y: l2 - gap },
+            { text: "MAHATA", y: l2 },
+          ],
+          vw / 2,
+          mu2,
+        );
+      }
       schedule(M2, ["MYSELF", "SAYAN MAHATA"], P.m2[0], P.m2[1], 1.4, 3);
 
       // Where the hero's serif name lines sit (cap box per line).
@@ -392,8 +433,9 @@ export function IntroOverlay() {
     const tracePath = (k: number, alpha: number) => {
       const sx = R.w / SIL_W;
       const sy = R.h / SIL_H;
-      const n = SIL_PATH.length / 2;
-      const upto = k * (n - 1);
+      // Stacked hero: the photo doesn't reach the screen edge, so trace only the part inside it.
+      const [i0, i1] = silToEdge() ? [0, SIL_PATH.length / 2 - 1] : SIL_INSIDE;
+      const upto = i0 + k * (i1 - i0);
       const iMax = Math.floor(upto);
       ctx.save();
       ctx.globalAlpha = alpha;
@@ -401,10 +443,10 @@ export function IntroOverlay() {
       ctx.lineWidth = Math.max(1.5, 2.2 * S);
       ctx.lineJoin = "round";
       ctx.beginPath();
-      ctx.moveTo(R.x + SIL_PATH[0] * sx, R.y + SIL_PATH[1] * sy);
-      for (let i = 1; i <= iMax; i++) ctx.lineTo(R.x + SIL_PATH[i * 2] * sx, R.y + SIL_PATH[i * 2 + 1] * sy);
+      ctx.moveTo(R.x + SIL_PATH[i0 * 2] * sx, R.y + SIL_PATH[i0 * 2 + 1] * sy);
+      for (let i = i0 + 1; i <= iMax; i++) ctx.lineTo(R.x + SIL_PATH[i * 2] * sx, R.y + SIL_PATH[i * 2 + 1] * sy);
       let tip: [number, number] = [R.x + SIL_PATH[iMax * 2] * sx, R.y + SIL_PATH[iMax * 2 + 1] * sy];
-      if (iMax < n - 1) {
+      if (iMax < i1) {
         const f = upto - iMax;
         tip = [
           R.x + lerp(SIL_PATH[iMax * 2], SIL_PATH[iMax * 2 + 2], f) * sx,
@@ -417,6 +459,7 @@ export function IntroOverlay() {
       let count = 0;
       ctx.lineWidth = 1.3;
       for (const ai of SIL_ANCHORS) {
+        if (ai < i0) continue;
         if (ai > upto) break;
         count++;
         const x = R.x + SIL_PATH[ai * 2] * sx;
@@ -478,12 +521,14 @@ export function IntroOverlay() {
       const h = (R.h * (SIL_H + EXT)) / SIL_H;
       ctx.save();
       ctx.globalAlpha = alpha;
+      const toEdge = silToEdge();
+      const clipB = toEdge ? vh : R.y + R.h;
       ctx.beginPath();
-      ctx.rect(0, fromY, vw, vh - fromY);
+      ctx.rect(0, fromY, vw, Math.max(0, clipB - fromY));
       ctx.clip();
       ctx.drawImage(silC, R.x, R.y, R.w, h);
       const bottom = R.y + h;
-      if (bottom < vh) ctx.drawImage(silC, 0, silC.height - 1, silC.width, 1, R.x, bottom - 1, R.w, vh - bottom + 1);
+      if (toEdge && bottom < vh) ctx.drawImage(silC, 0, silC.height - 1, silC.width, 1, R.x, bottom - 1, R.w, vh - bottom + 1);
       ctx.restore();
     };
 
