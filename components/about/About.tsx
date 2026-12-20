@@ -51,6 +51,8 @@ export function About() {
                 />
                 <PixelHover
                   src={site.portrait.src}
+                  art={site.portrait.pixel}
+                  srcWidth={site.portrait.width}
                   blockPx={7}
                   radiusPx={55}
                   className="absolute bottom-0 left-1/2 aspect-[570/727] h-[96%] -translate-x-1/2"

@@ -34,6 +34,9 @@ export const site = {
     width: 570,
     height: 727,
     alt: "Portrait of Sayan Mahata wearing dark sunglasses, earphones and a brown checked shirt",
+    // Pixel-art version revealed under the cursor (components/ui/PixelHover). x / y / size place the
+    // square artwork in the cut-out's own pixel space (570×727) so the face, glasses and earbud line up.
+    pixel: { src: "/images/sayan-pixel.jpg", x: 51, y: 25, size: 555 },
   },
 
   hero: {

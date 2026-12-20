@@ -64,6 +64,8 @@ export function Hero() {
           {/* hover: the photo rebuilds itself out of blocks */}
           <PixelHover
             src={site.portrait.src}
+            art={site.portrait.pixel}
+            srcWidth={site.portrait.width}
             className="absolute inset-0 h-full w-full"
           />
           {/* fade the bottom edge into the page */}
